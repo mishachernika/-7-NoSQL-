@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Блог-система MongoDB - Чернік М.Б.</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            min-width: 300px;
+        }
+
+        .filter-select {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            background: white;
+            font-size: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+
+        .posts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .post-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+
+        .post-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        }
+
+        .post-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .post-content {
+            padding: 20px;
+        }
+
+        .post-title {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .post-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .author {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .author-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .category {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .post-excerpt {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+        }
+
+        .post-stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .post-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            background: #f0f2ff;
+            color: #667eea;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 800px;
+            margin: 40px auto;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 1001;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .modal-image {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .modal-meta {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .modal-author {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-author-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+
+        .modal-content-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #444;
+            margin-bottom: 30px;
+        }
+
+        .modal-comments {
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+
+        .comments-title {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .comment {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .comment-author {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .comment-text {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .comment-date {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            .posts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+            
+            .search-box {
+                min-width: 100%;
+            }
+            
+            .modal-content {
+                margin: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📚 Блог-система MongoDB</h1>
+            <p class="subtitle">Лабораторна робота №7 | Чернік Михайло Богданович | ІПЗ-31</p>
+        </header>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-number" id="usersCount">20</div>
+                <div class="stat-label">Користувачів</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="postsCount">50</div>
+                <div class="stat-label">Постів</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="commentsCount">200</div>
+                <div class="stat-label">Коментарів</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="categoriesCount">10</div>
+                <div class="stat-label">Категорій</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="text" class="search-box" id="searchInput" placeholder="🔍 Пошук постів за назвою, тегами або автором...">
+            <select class="filter-select" id="categoryFilter">
+                <option value="">Всі категорії</option>
+                <option value="веброзробка">Веброзробка</option>
+                <option value="бази даних">Бази даних</option>
+                <option value="devops">DevOps</option>
+                <option value="штучний інтелект">Штучний інтелект</option>
+                <option value="хмарні технології">Хмарні технології</option>
+                <option value="безпека">Безпека</option>
+                <option value="ux-ui">UX/UI</option>
+                <option value="архітектура пз">Архітектура ПЗ</option>
+                <option value="тестування">Тестування</option>
+                <option value="мобільні додатки">Мобільні додатки</option>
+            </select>
+            <select class="filter-select" id="sortSelect">
+                <option value="newest">Спочатку нові</option>
+                <option value="oldest">Спочатку старі</option>
+                <option value="views">За переглядами</option>
+                <option value="likes">За лайками</option>
+                <option value="comments">За коментарями</option>
+            </select>
+        </div>
+
+        <div class="posts-grid" id="postsGrid">
+            <!-- Пости будуть завантажені тут -->
+        </div>
+
+        <div class="footer">
+            <p>© 2025 Блог-система на MongoDB | Повний цикл розробки NoSQL застосунку</p>
+        </div>
+    </div>
+
+    <!-- Модальне вікно для деталей посту -->
+    <div class="modal" id="postModal">
+        <div class="modal-content">
+            <div class="modal-close" onclick="closeModal()">×</div>
+            <img class="modal-image" id="modalImage" src="" alt="">
+            <div class="modal-body">
+                <h1 class="modal-title" id="modalTitle"></h1>
+                <div class="modal-meta">
+                    <div class="modal-author">
+                        <img class="modal-author-avatar" id="modalAuthorAvatar" src="" alt="">
+                        <div>
+                            <div id="modalAuthor"></div>
+                            <div id="modalDate"></div>
+                        </div>
+                    </div>
+                    <div class="category" id="modalCategory"></div>
+                    <div class="post-stats">
+                        <span>👁️ <span id="modalViews">0</span></span>
+                        <span>❤️ <span id="modalLikes">0</span></span>
+                        <span>💬 <span id="modalComments">0</span></span>
+                    </div>
+                </div>
+                <div class="modal-content-text" id="modalContent"></div>
+                <div class="post-tags" id="modalTags"></div>
+                <div class="modal-comments" id="modalCommentsSection">
+                    <h3 class="comments-title">💬 Коментарі (<span id="commentsCount">0</span>)</h3>
+                    <div id="commentsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // МОК-ДАНІ на основі ВАШОЇ бази даних
+        // У реальному проєкті тут буде fetch запит до вашого бекенду
+        const mockPostsData = [
+            {
+                _id: "1",
+                title: "Стаття 1: Вступ до MongoDB для початківців",
+                excerpt: "Дізнайтеся основи MongoDB - документо-орієнтованої NoSQL бази даних.",
+                content: "Повний текст статті про MongoDB. MongoDB - це документо-орієнтована база даних, яка зберігає дані у форматі, схожому на JSON. Вона ідеально підходить для сучасних веб-додатків...",
+                author: {
+                    username: "tech_writer",
+                    avatar_url: "https://api.dicebear.com/7.x/avataaars/svg?seed=tech_writer"
+                },
+                category: {
+                    name: "Бази даних",
+                    category_id: "cat1"
+                },
+                tags: ["mongodb", "nosql", "database", "початківцям"],
+                featured_image: "https://picsum.photos/800/400?random=1",
+                statistics: {
+                    views: 1542,
+                    likes: 89,
+                    comments_count: 12
+                },
+                created_at: "2024-03-15",
+                status: "published",
+                comments: [
+                    {
+                        author: { username: "reader5", avatar_url: "https://api.dicebear.com/7.x/avataaars/svg?seed=reader5" },
+                        text: "Чудова стаття для початківців! Все зрозуміло пояснено.",
+                        created_at: "2024-03-16T10:30:00",
+                        likes: 5
+                    },
+                    {
+                        author: { username: "developer22", avatar_url: "https://api.dicebear.com/7.x/avataaars/svg?seed=dev22" },
+                        text: "Дякую за корисну інформацію. Чи плануєте статтю про агрегації?",
+                        created_at: "2024-03-17T14:20:00",
+                        likes: 3
+                    }
+                ]
+            },
+            {
+                _id: "2",
+                title: "React Hooks: повний гайд для розробників",
+                excerpt: "Все, що потрібно знати про React Hooks у 2024 році.",
+                content: "React Hooks революціонізували спосіб написання компонентів у React...",
+                author: {
+                    username: "web_dev",
+                    avatar_url: "https://api.dicebear.com/7.x/avataaars/svg?seed=web_dev"
+                },
+                category: {
+                    name: "Веброзробка",
+                    category_id: "cat2"
+                },
+                tags: ["react", "javascript", "frontend", "hooks"],
+                featured_image: "https://picsum.photos/800/400?random=2",
+                statistics: {
+                    views: 2341,
+                    likes: 124,
+                    comments_count: 18
+                },
+                created_at: "2024-03-10",
+                status: "published",
+                comments: [
+                    {
+                        author: { username: "coder123", avatar_url: "https://api.dicebear.com/7.x/avataaars/svg?seed=coder123" },
+                        text: "Найкращий гайд по хукам, який я читав!",
+                        created_at: "2024-03-11T09:15:00",
+                        likes: 8
+                    }
+                ]
+            },
+            // Додайте ще 48 об'єктів для 50 постів...
+        ];
+
+        // Функція для імітації вашої бази даних (50 постів)
+        function generatePosts() {
+            const posts = [...mockPostsData];
+            const categories = ["Веброзробка", "Бази даних", "DevOps", "Штучний інтелект", "Хмарні технології", 
+                               "Безпека", "UX/UI", "Архітектура ПЗ", "Тестування", "Мобільні додатки"];
+            const authors = ["tech_writer", "web_dev", "mobile_guru", "ai_expert", "cloud_master", 
+                           "security_pro", "designer", "architect", "tester", "fullstack"];
+            const tagsPool = ["javascript", "python", "mongodb", "react", "nodejs", "docker", 
+                            "kubernetes", "aws", "typescript", "vue", "angular", "java", "php", "sql"];
+
+            // Генеруємо ще 48 постів
+            for (let i = 3; i <= 50; i++) {
+                const category = categories[Math.floor(Math.random() * categories.length)];
+                const author = authors[Math.floor(Math.random() * authors.length)];
+                const postTags = [];
+                const tagsCount = Math.floor(Math.random() * 4) + 2;
+                
+                for (let j = 0; j < tagsCount; j++) {
+                    const tag = tagsPool[Math.floor(Math.random() * tagsPool.length)];
+                    if (!postTags.includes(tag)) postTags.push(tag);
+                }
+
+                posts.push({
+                    _id: i.toString(),
+                    title: `Стаття ${i}: Цікава тема про ${category.toLowerCase()}`,
+                    excerpt: `Короткий опис статті ${i} про ${category.toLowerCase()}. Ця стаття містить багато корисної інформації...`,
+                    content: `Повний текст статті ${i}. Тут детально розглядаються питання ${category.toLowerCase()}. Стаття включає вступ, основну частину та висновки...`,
+                    author: {
+                        username: author,
+                        avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${author}`
+                    },
+                    category: {
+                        name: category,
+                        category_id: `cat${Math.floor(Math.random() * 10) + 1}`
+                    },
+                    tags: postTags,
+                    featured_image: `https://picsum.photos/800/400?random=${i}`,
+                    statistics: {
+                        views: Math.floor(Math.random() * 3000) + 500,
+                        likes: Math.floor(Math.random() * 150) + 30,
+                        comments_count: Math.floor(Math.random() * 20) + 3
+                    },
+                    created_at: new Date(2024, Math.floor(Math.random() * 3), Math.floor(Math.random() * 28) + 1)
+                        .toISOString().split('T')[0],
+                    status: "published",
+                    comments: generateComments(Math.floor(Math.random() * 8) + 2)
+                });
+            }
+
+            return posts;
+        }
+
+        // Генерація коментарів
+        function generateComments(count) {
+            const comments = [];
+            const readers = [];
+            for (let i = 1; i <= 13; i++) readers.push(`reader${i}`);
+
+            for (let i = 0; i < count; i++) {
+                const reader = readers[Math.floor(Math.random() * readers.length)];
+                comments.push({
+                    author: { 
+                        username: reader,
+                        avatar_url: `https://api.dicebear.com/7.x/avataaars/svg?seed=${reader}`
+                    },
+                    text: `Це коментар ${i + 1}. ${i % 3 === 0 ? "Дуже цікава стаття!" : i % 3 === 1 ? "Дякую за корисну інформацію!" : "Чекаю на продовження!"}`,
+                    created_at: new Date(2024, 2, 15 + i, 10 + i, 30 * i).toISOString(),
+                    likes: Math.floor(Math.random() * 15)
+                });
+            }
+            return comments;
+        }
+
+        // Основні змінні
+        let allPosts = generatePosts();
+        let filteredPosts = [...allPosts];
+
+        // Завантаження постів при старті
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPosts();
+            setupEventListeners();
+        });
+
+        // Завантаження постів у сітку
+        function loadPosts() {
+            const grid = document.getElementById('postsGrid');
+            grid.innerHTML = '';
+
+            filteredPosts.forEach(post => {
+                const card = createPostCard(post);
+                grid.appendChild(card);
+            });
+
+            updateStats();
+        }
+
+        // Створення картки посту
+        function createPostCard(post) {
+            const card = document.createElement('div');
+            card.className = 'post-card';
+            card.onclick = () => showPostDetails(post);
+
+            card.innerHTML = `
+                <img class="post-image" src="${post.featured_image}" alt="${post.title}">
+                <div class="post-content">
+                    <h3 class="post-title">${post.title}</h3>
+                    <div class="post-meta">
+                        <div class="author">
+                            <img class="author-avatar" src="${post.author.avatar_url}" alt="${post.author.username}">
+                            <span>${post.author.username}</span>
+                        </div>
+                        <div class="category">${post.category.name}</div>
+                    </div>
+                    <p class="post-excerpt">${post.excerpt}</p>
+                    <div class="post-stats">
+                        <span>👁️ ${post.statistics.views}</span>
+                        <span>❤️ ${post.statistics.likes}</span>
+                        <span>💬 ${post.statistics.comments_count}</span>
+                    </div>
+                    <div class="post-tags">
+                        ${post.tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Показати деталі посту
+        function showPostDetails(post) {
+            const modal = document.getElementById('postModal');
+            
+            document.getElementById('modalImage').src = post.featured_image;
+            document.getElementById('modalTitle').textContent = post.title;
+            document.getElementById('modalAuthor').textContent = post.author.username;
+            document.getElementById('modalAuthorAvatar').src = post.author.avatar_url;
+            document.getElementById('modalDate').textContent = `Опубліковано: ${post.created_at}`;
+            document.getElementById('modalCategory').textContent = post.category.name;
+            document.getElementById('modalViews').textContent = post.statistics.views;
+            document.getElementById('modalLikes').textContent = post.statistics.likes;
+            document.getElementById('modalComments').textContent = post.statistics.comments_count;
+            document.getElementById('modalContent').textContent = post.content;
+            
+            const tagsContainer = document.getElementById('modalTags');
+            tagsContainer.innerHTML = post.tags.map(tag => `<span class="tag">#${tag}</span>`).join('');
+            
+            const commentsList = document.getElementById('commentsList');
+            commentsList.innerHTML = '';
+            
+            post.comments.forEach(comment => {
+                const commentDate = new Date(comment.created_at).toLocaleDateString('uk-UA');
+                const commentEl = document.createElement('div');
+                commentEl.className = 'comment';
+                commentEl.innerHTML = `
+                    <div class="comment-author">
+                        <img src="${comment.author.avatar_url}" alt="${comment.author.username}" style="width: 30px; height: 30px; border-radius: 50%; margin-right: 10px;">
+                        ${comment.author.username}
+                    </div>
+                    <div class="comment-text">${comment.text}</div>
+                    <div class="comment-date">${commentDate} | 👍 ${comment.likes}</div>
+                `;
+                commentsList.appendChild(commentEl);
+            });
+            
+            document.getElementById('commentsCount').textContent = post.comments.length;
+            
+            modal.style.display = 'block';
+        }
+
+        // Закрити модальне вікно
+        function closeModal() {
+            document.getElementById('postModal').style.display = 'none';
+        }
+
+        // Налаштування слухачів подій
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', filterPosts);
+            document.getElementById('categoryFilter').addEventListener('change', filterPosts);
+            document.getElementById('sortSelect').addEventListener('change', sortPosts);
+            
+            // Закриття модального вікна при кліку поза ним
+            document.getElementById('postModal').addEventListener('click', (e) => {
+                if (e.target.id === 'postModal') closeModal();
+            });
+        }
+
+        // Фільтрація постів
+        function filterPosts() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            
+            filteredPosts = allPosts.filter(post => {
+                const matchesSearch = 
+                    post.title.toLowerCase().includes(searchTerm) ||
+                    post.excerpt.toLowerCase().includes(searchTerm) ||
+                    post.tags.some(tag => tag.toLowerCase().includes(searchTerm)) ||
+                    post.author.username.toLowerCase().includes(searchTerm);
+                
+                const matchesCategory = !categoryFilter || post.category.name.toLowerCase() === categoryFilter.toLowerCase();
+                
+                return matchesSearch && matchesCategory;
+            });
+            
+            sortPosts();
+        }
+
+        // Сортування постів
+        function sortPosts() {
+            const sortBy = document.getElementById('sortSelect').value;
+            
+            filteredPosts.sort((a, b) => {
+                switch(sortBy) {
+                    case 'newest':
+                        return new Date(b.created_at) - new Date(a.created_at);
+                    case 'oldest':
+                        return new Date(a.created_at) - new Date(b.created_at);
+                    case 'views':
+                        return b.statistics.views - a.statistics.views;
+                    case 'likes':
+                        return b.statistics.likes - a.statistics.likes;
+                    case 'comments':
+                        return b.statistics.comments_count - a.statistics.comments_count;
+                    default:
+                        return 0;
+                }
+            });
+            
+            loadPosts();
+        }
+
+        // Оновлення статистики
+        function updateStats() {
+            document.getElementById('postsCount').textContent = allPosts.length;
+            document.getElementById('commentsCount').textContent = allPosts.reduce((sum, post) => sum + post.comments.length, 0);
+        }
+    </script>
+</body>
+</html>
